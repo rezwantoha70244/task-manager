@@ -78,9 +78,9 @@ main.wrap{padding-top:20px;padding-bottom:64px}
 .add label{font-size:13px;color:var(--mut)}
 .add label input{margin-top:3px}
 .add button{flex:none}
-#addLog{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1.2fr) minmax(0,1.5fr) auto;grid-template-areas:"t s d b" "x x k k"}
-#addLog [name=lt]{grid-area:t}#addLog [name=ls]{grid-area:s}#addLog .when{grid-area:d}#addLog [name=lx]{grid-area:x}#addLog select{grid-area:k}#addLog .primary{grid-area:b}
-@media(max-width:700px){#addLog{grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "d" "s" "x" "k" "b"}}
+#addLog{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1.2fr) minmax(0,1.5fr) auto;grid-template-areas:"t s d b" "x g k k"}
+#addLog [name=lt]{grid-area:t}#addLog [name=ls]{grid-area:s}#addLog .when{grid-area:d}#addLog [name=lx]{grid-area:x}#addLog [name=lb]{grid-area:g}#addLog select{grid-area:k}#addLog .primary{grid-area:b}
+@media(max-width:700px){#addLog{grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "d" "s" "x" "g" "k" "b"}}
 .when{display:flex;align-items:center;gap:4px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:0 4px 0 12px}
 .when span{flex:1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .when input{flex:1;border:0;min-height:40px;padding:0 4px;background:none}
@@ -129,7 +129,7 @@ main.wrap{padding-top:20px;padding-bottom:64px}
 <section id="v-board" class="view">
   <form id="addTask" class="add" autocomplete="off">
     <input name="nt" placeholder="New task, e.g. Recheck 12J tube drawing" aria-label="New task">
-    <input name="nb" list="people" placeholder="Assigned by" aria-label="Assigned by">
+    <select name="nb" class="giver" data-blank="Assigned by (choose)" aria-label="Assigned by"></select>
     <input name="ns" list="secs" placeholder="Section" aria-label="Section">
     <label>Deadline (optional)<input name="nd" type="date"></label>
     <button class="primary">Add task</button>
@@ -172,6 +172,7 @@ main.wrap{padding-top:20px;padding-bottom:64px}
     <input name="ls" list="secs" placeholder="Section" aria-label="Section">
     <div class="when" id="when"><span id="whenTxt">Today</span><input name="ld" type="date" aria-label="Date of this entry" hidden><button type="button" id="whenBtn">Change</button></div>
     <input name="lx" class="wide" placeholder="Details (optional)" aria-label="Details">
+    <select name="lb" class="giver" data-blank="Given by (optional)" aria-label="Given by"></select>
     <select name="lk" aria-label="Link to a running task"><option value="">Not linked to a running task</option></select>
     <button class="primary">Add to log</button>
   </form>
@@ -179,7 +180,7 @@ main.wrap{padding-top:20px;padding-bottom:64px}
     <div class="mnav"><button type="button" id="prev" aria-label="Previous month">‹</button><h2 id="mlabel"></h2><button type="button" id="next" aria-label="Next month">›</button></div>
     <span id="lcount"></span>
     <span class="sp"></span>
-    <button type="button" id="copyLog">Copy for Excel</button>
+    <button type="button" id="copyLog">Copy entries…</button>
     <button type="button" id="xl" class="primary">Download month (.xlsx)</button>
   </div>
   <div class="scroll"><div id="strip" class="strip"></div></div>
@@ -436,9 +437,31 @@ function renderBoard(){
   if(fk){const el=board.querySelector(`[data-fk="${CSS.escape(fk)}"]`);if(el)el.focus()}
 }
 function renderAllTasks(){renderBoard();renderStats();renderLinkSel();lists();if(!$('#v-log').hidden)renderLog()}
+const GIVERS=['Sadid Vai','Khurshed Vai','Rashed Vai','Mobassher Vai','Mubin Vai','Self'];
+function giverNames(extra){
+  const n=new Set(GIVERS);tasks.forEach(t=>t.by&&n.add(t.by));logs.forEach(l=>l.by&&n.add(l.by));if(extra)n.add(extra);
+  return [...n];
+}
+function giverOpts(v,blank){
+  v=v||'';
+  return `<option value="">${esc(blank||'Not set')}</option>`+giverNames(v).map(x=>opt(x,x,v)).join('')+'<option value="__new">+ Add new name…</option>';
+}
+function fillGivers(){
+  $$('select.giver[name]').forEach(el=>{
+    if(document.activeElement===el)return;
+    const v=el.value||el.dataset.want||'';el.innerHTML=giverOpts(v,el.dataset.blank);el.value=v;el.dataset.prev=el.value;delete el.dataset.want;
+  });
+}
+document.addEventListener('focusin',e=>{const el=e.target;if(el.classList&&el.classList.contains('giver')&&el.value!=='__new')el.dataset.prev=el.value});
+document.addEventListener('change',e=>{
+  const el=e.target;if(!(el.classList&&el.classList.contains('giver'))||el.value!=='__new')return;
+  e.stopImmediatePropagation();
+  const n=(prompt('Name of the person who gave the work (e.g. Rakib Vai)')||'').trim();
+  if(n){if(![...el.options].some(o=>o.value===n)){const o=document.createElement('option');o.value=o.textContent=n;el.insertBefore(o,el.lastElementChild)}el.value=n;el.dataset.prev=n;el.dispatchEvent(new Event('change',{bubbles:true}))}
+  else el.value=el.dataset.prev||'';
+},true);
 function lists(){
-  const p=new Set(['Self']);tasks.forEach(t=>t.by&&p.add(t.by));
-  $('#people').innerHTML=[...p].map(v=>`<option value="${esc(v)}">`).join('');
+  fillGivers();
   const s=new Set(SECS);tasks.forEach(t=>t.section&&s.add(t.section));logs.forEach(l=>l.section&&s.add(l.section));
   $('#secs').innerHTML=[...s].map(v=>`<option value="${esc(v)}">`).join('');
 }
@@ -447,7 +470,7 @@ function toggleDone(t){
   const prev={...t},td=today();saveTask({...t,status:'done',doneAt:td});
   let lid=null;
   const already=td.slice(0,7)===month&&[...logs.values()].some(l=>l.taskId===t.id&&l.date===td);
-  if(!already){lid=uid('L');saveLog({id:lid,date:td,section:t.section||'',title:t.title,details:'Completed',assigned:t.assigned||'',deadline:t.deadline||'',taskId:t.id,created:Date.now()})}
+  if(!already){lid=uid('L');saveLog({id:lid,date:td,section:t.section||'',title:t.title,by:t.by||'',details:'Completed',assigned:t.assigned||'',deadline:t.deadline||'',taskId:t.id,created:Date.now()})}
   toast('Done: '+t.title+(lid?' · added to today’s log':''),()=>{saveTask(prev);if(lid)delLog(lid)});
 }
 board.addEventListener('click',e=>{
@@ -479,8 +502,8 @@ function renderLinkSel(){
   sel.value=open.some(t=>t.id===v)?v:'';
 }
 function lrow(l){
-  const t=l.taskId&&tasks.get(l.taskId);
-  return `<button type="button" class="lrow" data-id="${esc(l.id)}" data-fk="l${esc(l.id)}"><span class="sec">${esc(l.section||'No section')}</span><span class="lt"><b>${esc(l.title||'Untitled')}</b>${l.details?`<em>${esc(l.details)}</em>`:''}${t?`<small>Task: ${esc(t.title)}${t.by?' · '+esc(t.by):''}</small>`:''}</span></button>`;
+  const t=l.taskId&&tasks.get(l.taskId),by=l.by||(t&&t.by)||'',bits=[t?'Task: '+t.title:'',by?'Given by '+by:''].filter(Boolean);
+  return `<button type="button" class="lrow" data-id="${esc(l.id)}" data-fk="l${esc(l.id)}"><span class="sec">${esc(l.section||'No section')}</span><span class="lt"><b>${esc(l.title||'Untitled')}</b>${l.details?`<em>${esc(l.details)}</em>`:''}${bits.length?`<small>${bits.map(esc).join(' · ')}</small>`:''}</span></button>`;
 }
 function renderLog(){
   $('#mlabel').textContent=monthName(month);
@@ -508,14 +531,14 @@ strip.addEventListener('click',e=>{
 logList.addEventListener('click',e=>{const b=e.target.closest('.lrow');if(b)openLog(b.dataset.id)});
 $('[name=lk]').addEventListener('change',e=>{
   const t=tasks.get(e.target.value);if(!t)return;const f=$('#addLog').elements;
-  if(!f.lt.value.trim())f.lt.value=t.title;if(!f.ls.value.trim()&&t.section)f.ls.value=t.section;
+  if(!f.lt.value.trim())f.lt.value=t.title;if(!f.ls.value.trim()&&t.section)f.ls.value=t.section;if(!f.lb.value&&t.by)f.lb.value=t.by;
 });
 $('#addLog').addEventListener('submit',e=>{
   e.preventDefault();const f=e.target.elements,title=f.lt.value.trim();if(!title){f.lt.focus();return}
   const date=logDate||today(),t=tasks.get(f.lk.value);
-  const l={id:uid('L'),date,section:f.ls.value.trim()||(t&&t.section)||'',title,details:f.lx.value.trim(),assigned:t?t.assigned||'':'',deadline:t?t.deadline||'':'',taskId:t?t.id:'',created:Date.now()};
+  const l={id:uid('L'),date,section:f.ls.value.trim()||(t&&t.section)||'',title,details:f.lx.value.trim(),by:f.lb.value||(t&&t.by)||'',assigned:t?t.assigned||'':'',deadline:t?t.deadline||'':'',taskId:t?t.id:'',created:Date.now()};
   if(date.slice(0,7)!==month)loadMonth(date.slice(0,7));
-  saveLog(l);store.set('lastLogSec',l.section);
+  saveLog(l);store.set('lastLogSec',l.section);store.set('lastLogBy',f.lb.value);
   f.lt.value='';f.lx.value='';f.lk.value='';f.lt.focus();
   toast('Logged for '+long(date),()=>delLog(l.id));
 });
@@ -530,10 +553,59 @@ function logRows(){
     return{sec:l.section||'',date:l.date,title:l.title||'',details:l.details||'',as:(t&&t.assigned)||l.assigned||'',dl:(t&&t.deadline)||l.deadline||''};
   });
 }
-$('#copyLog').addEventListener('click',()=>{
-  const r=logRows();if(!r.length){toast('Nothing to copy for '+monthName(month));return}
-  copyText(r.map(x=>[x.sec,xd(x.date),x.title,x.details,xd(x.as),xd(x.dl)].map(clean).join('\t')).join('\n'),`Copied ${r.length} rows: paste them into Excel under your header row`);
+/* ---------- copy entries for one or several days ---------- */
+const addDays=(d,n)=>{const x=pd(d);x.setDate(x.getDate()+n);return ymd(x)};
+const byOf=l=>l.by||((l.taskId&&tasks.get(l.taskId))||{}).by||'';
+function monthsBetween(a,b){const out=[];let[y,m]=a.slice(0,7).split('-').map(Number);const end=b.slice(0,7);for(let i=0;i<36;i++){const k=y+'-'+pad(m);out.push(k);if(k>=end)break;if(++m>12){m=1;y++}}return out}
+async function cpCollect(){
+  const from=$('#cpFrom').value,to=$('#cpTo').value,by=$('#cpBy').value;
+  if(!from||!to||from>to)return null;
+  let all=[];
+  for(const m of monthsBetween(from,to)){all.push(...(m===month?[...logs.values()]:await run('getLog',m)))}
+  return all.filter(l=>l.date>=from&&l.date<=to&&(!by||byOf(l)===by)).sort((a,b)=>a.date.localeCompare(b.date)||(a.created||0)-(b.created||0));
+}
+let cpTick=0;
+async function cpUpdate(){
+  const my=++cpTick,info=$('#cpInfo');if(!info)return;
+  try{const r=await cpCollect();if(my!==cpTick)return;
+    if(!r){info.textContent='Choose a start date that is on or before the end date.';info.style.color='var(--red)';return}
+    const days=new Set(r.map(l=>l.date)).size;info.style.color='var(--mut)';
+    info.textContent=r.length?`${r.length} ${r.length===1?'entry':'entries'} on ${days} ${days===1?'day':'days'}`:'No entries in this range.'}
+  catch(e){if(my===cpTick){info.textContent='Couldn’t load another month right now.';info.style.color='var(--red)'}}
+}
+function cpPreset(p){
+  const td=today();let f=td,t=td;
+  if(p==='yest')f=t=addDays(td,-1);else if(p==='week')f=addDays(td,-6);else if(p==='month')f=td.slice(0,8)+'01';
+  $('#cpFrom').value=f;$('#cpTo').value=t;$$('[data-pre]',dbox).forEach(b=>b.setAttribute('aria-pressed',b.dataset.pre===p));cpUpdate();
+}
+function openCopy(){
+  kind=null;cur=null;
+  const names=giverNames();
+  dbox.innerHTML=`<div class="dhead"><h2 id="dtitle">Copy log entries</h2><button type="button" class="x" data-d="close" aria-label="Close">×</button></div>
+  <div class="seg" role="group" aria-label="Quick ranges"><button type="button" data-pre="today">Today</button><button type="button" data-pre="yest">Yesterday</button><button type="button" data-pre="week">Last 7 days</button><button type="button" data-pre="month">This month</button></div>
+  <div class="g2"><label>From<input type="date" id="cpFrom"></label><label>To<input type="date" id="cpTo"></label></div>
+  <div class="g2"><label>Format<select id="cpFmt"><option value="xl">Excel rows (paste under your header)</option><option value="txt">Plain text, grouped by day</option></select></label>
+  <label>Only work given by<select id="cpBy"><option value="">Everyone</option>${names.map(n=>opt(n,n,'')).join('')}</select></label></div>
+  <p id="cpInfo" style="color:var(--mut);margin:12px 0 0;min-height:1.5em"></p>
+  <div class="dfoot"><span class="sp"></span><button type="button" data-d="close">Cancel</button><button type="button" class="primary" id="cpGo">Copy</button></div>`;
+  show();cpPreset('today');
+}
+$('#copyLog').addEventListener('click',openCopy);
+document.getElementById('dbox').addEventListener('click',async e=>{
+  const p=e.target.closest('[data-pre]');if(p){cpPreset(p.dataset.pre);return}
+  if(e.target.id!=='cpGo')return;
+  try{
+    const r=await cpCollect();if(!r){toast('Choose a start date that is on or before the end date');return}
+    if(!r.length){toast('No entries in this range');return}
+    let txt;
+    if($('#cpFmt').value==='xl')txt=r.map(l=>{const t=l.taskId&&tasks.get(l.taskId);return [l.section||'',xd(l.date),l.title||'',l.details||'',xd((t&&t.assigned)||l.assigned||''),xd((t&&t.deadline)||l.deadline||'')].map(clean).join('\t')}).join('\n');
+    else{const g=new Map();r.forEach(l=>{if(!g.has(l.date))g.set(l.date,[]);g.get(l.date).push(l)});
+      txt=[...g].map(([d,a])=>pd(d).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'\n'+a.map(l=>'- '+clean(l.title)+(l.details?' — '+clean(l.details):'')+(byOf(l)?' ['+byOf(l)+']':'')).join('\n')).join('\n\n')}
+    const n=r.length;hide();copyText(txt,`Copied ${n} ${n===1?'entry':'entries'}`+($('#cpFmt')?'':''));
+  }catch(x){toast('Couldn’t load all the days. Check the connection and try again.')}
 });
+document.getElementById('dbox').addEventListener('change',e=>{if(e.target.id==='cpFrom'||e.target.id==='cpTo'||e.target.id==='cpBy'){$$('[data-pre]',dbox).forEach(b=>b.removeAttribute('aria-pressed'));cpUpdate()}});
+
 function loadX(){
   if(window.XLSX)return Promise.resolve(window.XLSX);
   return new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>ok(window.XLSX);s.onerror=no;document.head.appendChild(s)});
@@ -575,7 +647,7 @@ function openTask(id){
   dbox.innerHTML=`<div class="dhead"><h2 id="dtitle">Task</h2><button type="button" class="x" data-d="close" aria-label="Close">×</button></div>
   <label>Task<input data-f="title" value="${esc(cur.title)}"></label>
   <div class="g2"><label>Status<select data-f="status">${Object.entries(ST).map(([k,v])=>opt(k,v,cur.status||'todo')).join('')}</select></label>
-  <label>Assigned by<input data-f="by" list="people" value="${esc(cur.by)}"></label>
+  <label>Assigned by<select class="giver" data-f="by">${giverOpts(cur.by,'Not set')}</select></label>
   <label>Section<input data-f="section" list="secs" value="${esc(cur.section)}"></label></div>
   <div class="g2"><label>Assign date<input type="date" data-f="assigned" value="${esc(cur.assigned)}"></label>
   <label>Deadline<input type="date" data-f="deadline" value="${esc(cur.deadline)}"></label></div>
@@ -593,6 +665,7 @@ function openLog(id){
   <div class="g2"><label>Date<input type="date" data-f="date" value="${esc(cur.date)}"></label>
   <label>Section<input data-f="section" list="secs" value="${esc(cur.section)}"></label></div>
   <label>Details<textarea data-f="details" rows="3">${esc(cur.details)}</textarea></label>
+  <label>Given by<select class="giver" data-f="by">${giverOpts(cur.by,'Not set')}</select></label>
   <label>Running task<select data-f="taskId">${opt('','Not linked',cur.taskId||'')}${all.map(t=>opt(t.id,(t.by?t.by+' — ':'')+t.title+(t.status==='done'?' (done)':''),cur.taskId||'')).join('')}</select></label>
   <div class="g2"><label>Assign date<input type="date" data-f="assigned" value="${esc(cur.assigned)}"></label>
   <label>Deadline<input type="date" data-f="deadline" value="${esc(cur.deadline)}"></label></div>
@@ -631,7 +704,7 @@ dlg.addEventListener('click',e=>{
   const b=e.target.closest('[data-d]');if(!b)return;const a=b.dataset.d;
   if(a==='close')hide();
   else if(a==='logtoday'){
-    commit();const t=cur,td=today(),l={id:uid('L'),date:td,section:t.section||'',title:t.title,details:'',assigned:t.assigned||'',deadline:t.deadline||'',taskId:t.id,created:Date.now()};
+    commit();const t=cur,td=today(),l={id:uid('L'),date:td,section:t.section||'',title:t.title,by:t.by||'',details:'',assigned:t.assigned||'',deadline:t.deadline||'',taskId:t.id,created:Date.now()};
     if(td.slice(0,7)!==month)loadMonth(td.slice(0,7));saveLog(l);toast('Added to today’s log',()=>delLog(l.id));
   }
   else if(a==='del'){
@@ -740,7 +813,7 @@ addEventListener('online',()=>{pump();refresh()});
 
 /* ---------- start ---------- */
 $('#today').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-$('[name=nb]').value=store.get('lastBy','');$('[name=ns]').value=store.get('lastSec','');$('[name=ls]').value=store.get('lastLogSec','');
+$('[name=nb]').dataset.want=store.get('lastBy','');$('[name=lb]').dataset.want=store.get('lastLogBy','');$('[name=ns]').value=store.get('lastSec','');$('[name=ls]').value=store.get('lastLogSec','');
 const cached=store.get('cache',null);
 if(cached){
   cached.tasks.forEach(t=>tasks.set(t.id,t));
