@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<title>Task manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#10131a;--mut:#596072;--line:#dde2ea;--panel:#f2f5f9;--card:#fff;--blue:#0b4f8a;--on:#fff;--band:#0b4f8a;--red:#c1121f;--f:"Literata",Georgia,"Times New Roman",serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1217;--ink:#e6e8ee;--mut:#9ba2b3;--line:#283040;--panel:#151a22;--card:#1b212b;--blue:#7fb3e6;--on:#0f1217;--band:#0b2a48;--red:#ff8080;color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--f);overflow-x:hidden}
+body.modal{overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--card);min-height:44px;width:100%}
+button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:none;cursor:pointer}
+.primary{background:var(--blue);border-color:var(--blue);color:var(--on);font-weight:600}
+h1,h2,h3{font-weight:600;line-height:1.1;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+.scroll{overflow-x:auto}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.band{background:var(--band);color:#fff}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px 24px;padding-top:22px}
+.band h1{font-size:clamp(32px,5vw,44px)}
+#today{margin:4px 0 0;opacity:.85}
+.right{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#sync{margin:0;font-size:14px;padding:4px 12px;border-radius:99px;background:rgba(255,255,255,.12)}
+#sync.bad{background:#ffd6d9;color:#7a0710}
+#bakInfo.old{background:#ffd6d9;color:#7a0710;padding:2px 10px;border-radius:99px}
+.links{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;align-items:center;justify-content:flex-end}
+.links a{color:#fff;text-underline-offset:3px}
+.links button{color:#fff;border-color:rgba(255,255,255,.35);min-height:36px;padding:0 12px;font-size:14px}
+.stats{display:flex;flex-wrap:wrap;gap:8px clamp(20px,4vw,34px);padding:18px 0 14px}
+.stats div{font-size:14px;opacity:.9}
+.stats b{display:block;font-size:30px;line-height:1.1}
+.stats .red b{color:#ffb3b8}
+.tabs{display:flex;gap:4px}
+.tab{color:#fff;background:none;border:0;padding:12px 18px 11px;border-radius:10px 10px 0 0;font-weight:600}
+.tab[aria-current=page]{background:var(--bg);color:var(--ink)}
+.tab:not([aria-current=page]):hover{background:rgba(255,255,255,.1)}
+@media(max-width:600px){.right{align-items:flex-start}.links{justify-content:flex-start}}
+</style>
+<header class="band">
+  <div class="wrap top">
+    <div><h1>Tasks</h1><p id="today"></p></div>
+    <div class="right">
+      <p id="sync" role="status">Saved to GitHub</p>
+      <div class="links">
+        <span id="bakInfo"></span>
+        <button type="button" id="setBtn">Settings</button>
+        <button type="button" id="bakBtn">Back up</button>
+        <button type="button" id="resBtn">Restore</button>
+        <input type="file" id="resIn" accept=".json,application/json" hidden>
+      </div>
+    </div>
+  </div>
+  <div class="wrap">
+    <div id="stats" class="stats"></div>
+    <nav class="tabs" aria-label="Views"><button type="button" class="tab" data-v="board">Running tasks</button><button type="button" class="tab" data-v="log">Daily log</button><button type="button" class="tab" data-v="notes">Notes</button></nav>
+  </div>
+</header>
+
+<style>
+main.wrap{padding-top:20px;padding-bottom:64px}
+.add{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;background:var(--panel);padding:14px;border-radius:12px}
+.add>input:first-child{flex:3 1 280px;font-weight:600}
+.add>input,.add>select,.add>label{flex:1 1 150px}
+.add .wide{flex:3 1 280px}
+.add label{font-size:13px;color:var(--mut)}
+.add label input{margin-top:3px}
+.add button{flex:none}
+#addLog{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1.2fr) minmax(0,1.5fr) auto;grid-template-areas:"t s d b" "x x k k"}
+#addLog [name=lt]{grid-area:t}#addLog [name=ls]{grid-area:s}#addLog .when{grid-area:d}#addLog [name=lx]{grid-area:x}#addLog select{grid-area:k}#addLog .primary{grid-area:b}
+@media(max-width:700px){#addLog{grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "d" "s" "x" "k" "b"}}
+.when{display:flex;align-items:center;gap:4px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:0 4px 0 12px}
+.when span{flex:1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.when input{flex:1;border:0;min-height:40px;padding:0 4px;background:none}
+.when button{border:0;min-height:40px;padding:0 10px;color:var(--blue);font-size:14px;font-weight:600}
+.when.back{border-color:var(--red)}
+.when.back span{color:var(--red);font-weight:600}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:18px 0 6px}
+.bar .sp{flex:1}
+#q{flex:1 1 220px;max-width:340px}
+.seg{display:flex;align-items:center;gap:4px;font-size:14px;color:var(--mut)}
+.seg span{margin-right:4px}
+.seg button{padding:0 12px;color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px;min-height:44px;cursor:pointer}
+.chk input{width:20px;min-height:20px;height:20px;accent-color:var(--blue)}
+.empty{color:var(--mut);padding:24px 0;grid-column:1/-1}
+</style>
+<main class="wrap">
+<div class="bar" id="qbar" style="margin:0 0 12px"><input id="q" type="search" placeholder="Search tasks and log  ( / )" aria-label="Search tasks and log"></div>
+
+<style>
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:16px;align-items:start}
+.col{background:var(--panel);border-radius:12px;padding:12px 12px 14px}
+.col h3{font-size:18px;display:flex;justify-content:space-between;gap:8px;padding:2px 2px 4px}
+.col h3 span{color:var(--mut);font-weight:400;font-size:15px}
+.none{color:var(--mut);font-size:14px;margin:10px 2px 0}
+.card{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 12px 10px 4px;margin-top:8px}
+.tick{flex:none;width:44px;height:44px;padding:0;border:0;display:grid;place-items:center;color:var(--on)}
+.tick i{width:24px;height:24px;border:1.5px solid var(--mut);border-radius:50%;display:grid;place-items:center}
+.tick svg{width:14px;fill:none;stroke:currentColor;stroke-width:2.4;opacity:0}
+.tick:hover svg{opacity:.35;color:var(--ink)}
+.card.done .tick i{background:var(--blue);border-color:var(--blue)}
+.card.done .tick svg{opacity:1}
+.cb{flex:1;padding-top:9px}
+.ttl{background:none;border:0;padding:0;min-height:0;text-align:left;cursor:pointer;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.ttl:hover{text-decoration:underline}
+.card.done .ttl{text-decoration:line-through;color:var(--mut);font-weight:400}
+.meta{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:13px;color:var(--mut);align-items:center}
+.pill{min-height:30px;padding:0 11px;border-radius:99px;font-size:13px;color:var(--ink)}
+.pill.todo{color:var(--mut)}
+.pill.doing{background:var(--blue);border-color:var(--blue);color:var(--on)}
+.pill.waiting{border-style:dashed}
+.due.late{color:var(--red);font-weight:600}
+.due.soon{color:var(--ink);font-weight:600}
+</style>
+<section id="v-board" class="view">
+  <form id="addTask" class="add" autocomplete="off">
+    <input name="nt" placeholder="New task, e.g. Recheck 12J tube drawing" aria-label="New task">
+    <input name="nb" list="people" placeholder="Assigned by" aria-label="Assigned by">
+    <input name="ns" list="secs" placeholder="Section" aria-label="Section">
+    <label>Deadline (optional)<input name="nd" type="date"></label>
+    <button class="primary">Add task</button>
+  </form>
+  <div class="bar">
+    <div class="seg" role="group" aria-label="Group by"><span>Group by</span><button type="button" data-g="by">Person</button><button type="button" data-g="status">Status</button><button type="button" data-g="section">Section</button></div>
+    <label class="chk"><input type="checkbox" id="showDone"> Show done</label>
+    <span class="sp"></span>
+    <button type="button" id="copyRun">Copy list</button>
+  </div>
+  <div id="board" class="board"><p class="empty">Loading your tasks…</p></div>
+</section>
+
+<style>
+.mnav{display:flex;align-items:center;gap:6px}
+.mnav h2{font-size:24px;min-width:9.5em;text-align:center}
+.mnav button{width:44px;padding:0;font-size:20px}
+#lcount{color:var(--mut);font-size:14px}
+.strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(24px,1fr);gap:3px;margin:8px 0 4px;padding-bottom:4px}
+.day{background:none;border:0;min-height:0;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:76px;border-radius:6px;padding:4px 0 2px;gap:3px}
+.day:hover{background:var(--panel)}
+.day i{width:70%;background:var(--blue);border-radius:3px 3px 0 0;min-height:2px;opacity:.85}
+.day b{font-size:13px;font-weight:400;color:var(--mut)}
+.day.fri b{color:var(--red)}
+.day.now b{color:var(--ink);font-weight:600;border-bottom:2px solid var(--blue)}
+.lday{margin:22px 0}
+.lday h3{font-size:18px;display:flex;gap:10px;align-items:baseline;border-bottom:1px solid var(--ink);padding-bottom:6px}
+.lday h3 span{color:var(--mut);font-weight:400;font-size:14px}
+.lrow{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;display:grid;grid-template-columns:10em minmax(0,1fr);gap:14px;width:100%;padding:10px 6px;cursor:pointer}
+.lrow:hover{background:var(--panel)}
+.sec{font-size:14px;color:var(--blue);padding-top:1px}
+.lt b{font-weight:600;display:block;overflow-wrap:anywhere}
+.lt em{font-style:normal;color:var(--mut);display:block;overflow-wrap:anywhere}
+.lt small{font-size:13px;color:var(--mut);display:block;margin-top:2px}
+@media(max-width:600px){.lrow{grid-template-columns:1fr;gap:2px}}
+</style>
+<section id="v-log" class="view" hidden>
+  <form id="addLog" class="add" autocomplete="off">
+    <input name="lt" placeholder="What did you work on?" aria-label="What did you work on?">
+    <input name="ls" list="secs" placeholder="Section" aria-label="Section">
+    <div class="when" id="when"><span id="whenTxt">Today</span><input name="ld" type="date" aria-label="Date of this entry" hidden><button type="button" id="whenBtn">Change</button></div>
+    <input name="lx" class="wide" placeholder="Details (optional)" aria-label="Details">
+    <select name="lk" aria-label="Link to a running task"><option value="">Not linked to a running task</option></select>
+    <button class="primary">Add to log</button>
+  </form>
+  <div class="bar">
+    <div class="mnav"><button type="button" id="prev" aria-label="Previous month">‹</button><h2 id="mlabel"></h2><button type="button" id="next" aria-label="Next month">›</button></div>
+    <span id="lcount"></span>
+    <span class="sp"></span>
+    <button type="button" id="copyLog">Copy for Excel</button>
+    <button type="button" id="xl" class="primary">Download month (.xlsx)</button>
+  </div>
+  <div class="scroll"><div id="strip" class="strip"></div></div>
+  <div id="logList"><p class="empty">Loading your log…</p></div>
+</section>
+
+<style>
+#notes{min-height:60vh;line-height:1.6;font-size:17px;padding:14px 16px}
+#nstat{color:var(--mut);font-size:14px}
+.view>.bar h2{font-size:24px}
+</style>
+<section id="v-notes" class="view" hidden>
+  <div class="bar" style="margin-top:0"><h2>Short notes</h2><span id="nstat">Loading…</span></div>
+  <textarea id="notes" disabled aria-label="Short notes" placeholder="Model codes, quick references, reminders…"></textarea>
+</section>
+</main>
+
+<style>
+.dlg{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px}
+.scrim{position:absolute;inset:0;background:rgba(8,12,18,.5)}
+.dbox{position:relative;background:var(--bg);border-radius:14px;width:min(660px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:20px 22px 22px;box-shadow:0 24px 70px rgba(0,0,0,.35)}
+.dhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.dhead h2{font-size:22px}
+.x{width:44px;padding:0;font-size:22px;border:0}
+.dbox label{display:block;font-size:13px;color:var(--mut);margin-top:12px}
+.dbox label>input,.dbox label>select,.dbox label>textarea{margin-top:4px;color:var(--ink)}
+.dbox [data-f=title]{font-weight:600;font-size:18px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:0 12px}
+fieldset{border:1px solid var(--line);border-radius:10px;margin:14px 0 0;padding:6px 12px 12px}
+legend{font-size:13px;color:var(--mut);padding:0 4px}
+.sub{display:flex;align-items:center;gap:6px;margin-top:6px}
+.sub input[type=checkbox]{width:20px;height:20px;min-height:20px;flex:none;margin:0 6px;accent-color:var(--blue)}
+.sub input:not([type]){border-color:transparent;background:none;padding-left:4px}
+.sub input:not([type]):focus{border-color:var(--line);background:var(--card)}
+.sub button{width:44px;padding:0;border:0;color:var(--mut);font-size:20px;flex:none}
+#newsub{margin-top:8px}
+.dfoot{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.dfoot .sp{flex:1}
+.danger{color:var(--red)}
+.danger.armed{background:var(--red);border-color:var(--red);color:var(--on)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:14px;background:var(--ink);color:var(--bg);padding:8px 8px 8px 18px;border-radius:12px;max-width:calc(100vw - 32px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.toast button{color:var(--bg);border-color:rgba(255,255,255,.35);font-weight:600}
+</style>
+<div id="dlg" class="dlg" hidden><div class="scrim" data-d="close"></div><div id="dbox" class="dbox" role="dialog" aria-modal="true" aria-labelledby="dtitle"></div></div>
+<div id="toast" class="toast" role="status" hidden><span id="tmsg"></span><button type="button" id="tundo">Undo</button></div>
+<datalist id="people"></datalist><datalist id="secs"></datalist>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
+const pd=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d||1)};
+const dayDiff=s=>Math.round((pd(s)-pd(today()))/864e5);
+const short=s=>pd(s).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+const long=s=>pd(s).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+const monthName=m=>pd(m+'-01').toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const ST={todo:'To do',doing:'In progress',waiting:'Waiting',done:'Done'};
+const ORD={doing:0,todo:1,waiting:2,done:3};
+const NEXT={todo:'doing',doing:'waiting',waiting:'todo',done:'todo'};
+const SECS=['Cooling','Structure','Electronics','Chemical','Engineering Intelligence','Personal'];
+const store={get(k,d){try{const v=localStorage.getItem('tm.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('tm.'+k,JSON.stringify(v))}catch(e){}}};
+const ui={group:store.get('group','by'),showDone:store.get('showDone',false),q:''};
+const errMsg=e=>String(e&&e.message||e||'error').slice(0,90);
+
+let tasks=new Map(),logs=new Map(),notesText='',month=today().slice(0,7),tasksLoaded=false,logLoaded=false,dayNow=today();
+const board=$('#board'),logList=$('#logList'),strip=$('#strip'),syncEl=$('#sync'),notesEl=$('#notes');
+/* ---------- storage: one data.json file in your private GitHub repo ---------- */
+let DB={tasks:[],log:[],notes:''},sha=null,remoteLoaded=false;
+let hasGoogle=!!store.get('gh',null);
+const cfg=()=>store.get('gh',null);
+const bytes2b64=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)};
+async function gh(method,body){
+  const c=cfg();if(!c)throw Object.assign(new Error('not set up'),{status:401});
+  const r=await fetch('https://api.github.com/repos/'+c.repo+'/contents/data.json'+(method==='GET'?'?t='+Date.now():''),{method,cache:'no-store',
+    headers:{Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},body:body?JSON.stringify(body):undefined});
+  if(!r.ok){const e=new Error('GitHub '+r.status);e.status=r.status;throw e}
+  return r.json();
+}
+async function loadRemote(){
+  try{
+    const j=await gh('GET');sha=j.sha;
+    const txt=new TextDecoder().decode(Uint8Array.from(atob(String(j.content).replace(/\s/g,'')),ch=>ch.charCodeAt(0)));
+    const d=JSON.parse(txt);DB={tasks:d.tasks||[],log:d.log||[],notes:d.notes||''};
+  }catch(e){
+    if(e.status===404){sha=null;DB={tasks:[],log:[],notes:''}}else throw e;
+  }
+  remoteLoaded=true;
+}
+async function putRemote(){
+  const body={message:'Update tasks '+new Date().toISOString().slice(0,16).replace('T',' '),content:bytes2b64(new TextEncoder().encode(JSON.stringify(DB)))};
+  if(sha)body.sha=sha;
+  const j=await gh('PUT',body);sha=j.content.sha;
+}
+const upsert=(arr,o)=>{const i=arr.findIndex(x=>x.id===o.id);if(i>=0)arr[i]=o;else arr.push(o)};
+const without=(arr,id)=>arr.filter(x=>x.id!==id);
+const api={
+  getAll:m=>({tasks:DB.tasks,log:DB.log.filter(l=>String(l.date).slice(0,7)===m),notes:DB.notes||''}),
+  getLog:m=>DB.log.filter(l=>String(l.date).slice(0,7)===m),
+  saveTask:t=>upsert(DB.tasks,t),deleteTask:id=>{DB.tasks=without(DB.tasks,id)},
+  saveLog:l=>upsert(DB.log,l),deleteLog:id=>{DB.log=without(DB.log,id)},
+  saveNotes:t=>{DB.notes=t}
+};
+async function run(fn,...a){
+  if(fn==='getAll'){await loadRemote();return JSON.parse(JSON.stringify(api.getAll(...a)))}
+  if(fn==='getLog'){if(!remoteLoaded)await loadRemote();return JSON.parse(JSON.stringify(api.getLog(...a)))}
+  if(!remoteLoaded)await loadRemote();
+  for(let i=0;i<4;i++){
+    api[fn](...a);
+    try{await putRemote();return null}
+    catch(e){if(e.status===409||e.status===422){await loadRemote();continue}throw e}   // someone else saved first: reload, redo this change
+  }
+  throw new Error('conflict');
+}
+function ghErr(e,n){
+  const st=e&&e.status;
+  if(st===401||st===403)return 'GitHub token rejected: open Settings';
+  if(st===404)return 'Repo not found: check Settings';
+  if(navigator.onLine===false)return 'Offline: '+(n||0)+' change(s) kept on this device';
+  return 'Not saved to GitHub yet'+(n?' ('+n+' waiting), retrying…':'');
+}
+
+function setSync(t,bad){syncEl.textContent=t;syncEl.classList.toggle('bad',!!bad)}
+
+/* ---------- copy on this laptop + queue of changes waiting for Google Drive ---------- */
+let pending=store.get('pending',[]),pumping=false,gen=0,needRefresh=false,lastRefresh=0,loading=false,retryT;
+function cacheSave(){store.set('cache',{month,tasks:[...tasks.values()],log:[...logs.values()],notes:notesText,at:Date.now()})}
+const opKey=(fn,a)=>fn==='saveNotes'?'notes':(/Task$/.test(fn)?'t:':'l:')+(typeof a==='string'?a:a.id);
+function applyOp(op){
+  const a=op.arg;
+  if(op.fn==='saveTask')tasks.set(a.id,a);
+  else if(op.fn==='deleteTask')tasks.delete(a);
+  else if(op.fn==='saveLog'){if(String(a.date).slice(0,7)===month)logs.set(a.id,a);else logs.delete(a.id)}
+  else if(op.fn==='deleteLog')logs.delete(a);
+  else if(op.fn==='saveNotes')notesText=a;
+}
+function enqueue(fn,arg){
+  arg=JSON.parse(JSON.stringify(arg));
+  const k=opKey(fn,arg);
+  pending=pending.filter((op,i)=>(pumping&&i===0)||opKey(op.fn,op.arg)!==k);
+  pending.push({fn,arg});gen++;store.set('pending',pending);cacheSave();
+  if(!hasGoogle){setSync('Not set up: open Settings',true);return}
+  pump();
+}
+async function pump(){
+  if(pumping||!pending.length||!hasGoogle)return;
+  pumping=true;clearTimeout(retryT);setSync('Saving…');
+  while(pending.length){
+    const op=pending[0];
+    try{await run(op.fn,op.arg)}
+    catch(e){
+      pumping=false;const n=pending.length;
+      setSync(ghErr(e,n),true);
+      retryT=setTimeout(pump,20000);return;
+    }
+    pending.shift();store.set('pending',pending);
+  }
+  pumping=false;setSync('Saved to GitHub');
+  if(needRefresh){needRefresh=false;refresh()}
+}
+async function refresh(){
+  if(!hasGoogle||loading)return;
+  if(pending.length){needRefresh=true;pump();return}
+  loading=true;const g=gen,m=month;
+  try{
+    const d=await run('getAll',m);lastRefresh=Date.now();
+    if(g!==gen||m!==month){needRefresh=true;return}
+    tasks=new Map(d.tasks.map(t=>[t.id,t]));logs=new Map(d.log.map(l=>[l.id,l]));
+    notesText=d.notes||'';if(document.activeElement!==notesEl)notesEl.value=notesText;
+    
+    tasksLoaded=logLoaded=true;enableNotes();renderAllTasks();renderLog();cacheSave();
+    if(!pending.length)setSync('Saved to GitHub');
+  }catch(e){
+    setSync(ghErr(e,0),true);
+    if(!tasksLoaded)board.innerHTML='<p class="empty">Couldn’t load your tasks.</p>';
+  }finally{
+    loading=false;
+    if(needRefresh&&!pending.length){needRefresh=false;setTimeout(refresh,400)}
+  }
+}
+async function loadMonth(m){
+  month=m;logs=new Map();logLoaded=false;
+  const c=store.get('cache',null);if(c&&c.month===m){c.log.forEach(l=>logs.set(l.id,l));logLoaded=true}
+  pending.forEach(op=>{if(/Log$/.test(op.fn))applyOp(op)});
+  renderLog();renderStats();
+  if(!hasGoogle){logLoaded=true;renderLog();return}
+  try{
+    const d=await run('getLog',m);if(month!==m)return;
+    logs=new Map(d.map(l=>[l.id,l]));pending.forEach(op=>{if(/Log$/.test(op.fn))applyOp(op)});
+    logLoaded=true;renderLog();renderStats();cacheSave();
+  }catch(e){logLoaded=true;renderLog();setSync('Couldn’t read '+monthName(m),true)}
+}
+function showLinks(){}
+function enableNotes(){notesEl.disabled=false;$('#nstat').textContent='Saves as you type'}
+
+function saveTask(t){t={...t,updated:Date.now()};tasks.set(t.id,t);enqueue('saveTask',t);renderAllTasks()}
+function delTask(id){tasks.delete(id);enqueue('deleteTask',id);renderAllTasks()}
+function saveLog(l){l={...l,updated:Date.now()};delete l.month;if(l.date.slice(0,7)===month)logs.set(l.id,l);else logs.delete(l.id);enqueue('saveLog',l);renderLog();renderStats()}
+function delLog(id){logs.delete(id);enqueue('deleteLog',id);renderLog();renderStats()}
+
+/* ---------- toast with undo ---------- */
+let tt;
+function toast(msg,undo){
+  const el=$('#toast');$('#tmsg').textContent=msg;const u=$('#tundo');u.hidden=!undo;
+  u.onclick=()=>{el.hidden=true;undo&&undo()};el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,undo?8000:4000);
+}
+function copyText(txt,okMsg){
+  const fallback=()=>{const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();toast(ok?okMsg:'The browser blocked copying')};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(()=>toast(okMsg),fallback);else fallback();
+}
+
+/* ---------- header stats ---------- */
+function renderStats(){
+  const open=[...tasks.values()].filter(t=>t.status!=='done');
+  const over=open.filter(t=>t.deadline&&dayDiff(t.deadline)<0).length;
+  const week=open.filter(t=>t.deadline&&dayDiff(t.deadline)>=0&&dayDiff(t.deadline)<=7).length;
+  const doing=open.filter(t=>t.status==='doing').length;
+  const s=[[open.length,'open tasks'],[doing,'in progress'],[over,'overdue',over?'red':''],[week,'due in 7 days']];
+  if(month===today().slice(0,7)&&logLoaded)s.push([[...logs.values()].filter(l=>l.date===today()).length,'logged today']);
+  $('#stats').innerHTML=tasksLoaded?s.map(([n,l,c])=>`<div class="${c||''}"><b>${n}</b>${l}</div>`).join(''):'<div><b>…</b>loading</div>';
+}
+
+/* ---------- board ---------- */
+function matchT(t){if(!ui.q)return true;return [t.title,t.details,t.by,t.section,t.notes,...(t.subtasks||[]).map(s=>s.t)].join(' ').toLowerCase().includes(ui.q)}
+function due(t){
+  if(!t.deadline||t.status==='done')return '';
+  const d=dayDiff(t.deadline),c=d<0?'late':d<=2?'soon':'';
+  return `<span class="due ${c}">${d<0?'Overdue '+(-d)+'d':d===0?'Due today':d===1?'Due tomorrow':'Due '+short(t.deadline)}</span>`;
+}
+function card(t){
+  const st=ST[t.status]?t.status:'todo',subs=t.subtasks||[],n=subs.filter(s=>s.d).length,id=esc(t.id);
+  return `<article class="card ${st}"><button type="button" class="tick" data-act="tick" data-id="${id}" data-fk="k${id}" aria-pressed="${st==='done'}" aria-label="${st==='done'?'Reopen':'Mark done'}: ${esc(t.title)}"><i><svg viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7"/></svg></i></button>`+
+  `<div class="cb"><button type="button" class="ttl" data-act="open" data-id="${id}" data-fk="o${id}">${esc(t.title||'Untitled')}</button><div class="meta">`+
+  (ui.group!=='status'?`<button type="button" class="pill ${st}" data-act="cycle" data-id="${id}" data-fk="c${id}" title="Click to change status">${ST[st]}</button>`:'')+
+  due(t)+(subs.length?`<span>${n}/${subs.length} steps</span>`:'')+
+  (ui.group!=='section'&&t.section?`<span>${esc(t.section)}</span>`:'')+
+  (ui.group!=='by'&&t.by?`<span>${esc(t.by)}</span>`:'')+
+  (t.notes?'<span>Has notes</span>':'')+(t.status==='done'&&t.doneAt?`<span>Done ${short(t.doneAt)}</span>`:'')+
+  `</div></div></article>`;
+}
+function renderBoard(){
+  if(!tasksLoaded)return;
+  const list=[...tasks.values()].filter(t=>(ui.showDone||t.status!=='done')&&matchT(t)).sort((a,b)=>(a.created||0)-(b.created||0));
+  const key=ui.group==='status'?t=>ST[t.status]?t.status:'todo':ui.group==='section'?t=>t.section||'No section':t=>t.by||'Unassigned';
+  const groups=new Map();
+  if(ui.group==='status')Object.keys(ST).forEach(s=>{if(s!=='done'||ui.showDone)groups.set(s,[])});
+  list.forEach(t=>{const k=key(t);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(t)});
+  const sortIn=(a,b)=>(ORD[a.status]??1)-(ORD[b.status]??1)||(a.deadline||'9999').localeCompare(b.deadline||'9999')||(a.created||0)-(b.created||0);
+  const fk=document.activeElement&&board.contains(document.activeElement)?document.activeElement.dataset.fk:null;
+  board.innerHTML=list.length||ui.group==='status'&&!ui.q?[...groups].map(([k,a])=>`<section class="col"><h3>${esc(ui.group==='status'?ST[k]:k)}<span>${a.length}</span></h3>${a.sort(sortIn).map(card).join('')||'<p class="none">Nothing here</p>'}</section>`).join(''):`<p class="empty">${ui.q?'No tasks match your search.':'No running tasks. Add one above.'}</p>`;
+  if(fk){const el=board.querySelector(`[data-fk="${CSS.escape(fk)}"]`);if(el)el.focus()}
+}
+function renderAllTasks(){renderBoard();renderStats();renderLinkSel();lists();if(!$('#v-log').hidden)renderLog()}
+function lists(){
+  const p=new Set(['Self']);tasks.forEach(t=>t.by&&p.add(t.by));
+  $('#people').innerHTML=[...p].map(v=>`<option value="${esc(v)}">`).join('');
+  const s=new Set(SECS);tasks.forEach(t=>t.section&&s.add(t.section));logs.forEach(l=>l.section&&s.add(l.section));
+  $('#secs').innerHTML=[...s].map(v=>`<option value="${esc(v)}">`).join('');
+}
+function toggleDone(t){
+  if(t.status==='done'){saveTask({...t,status:'todo',doneAt:''});toast('Reopened: '+t.title);return}
+  const prev={...t},td=today();saveTask({...t,status:'done',doneAt:td});
+  let lid=null;
+  const already=td.slice(0,7)===month&&[...logs.values()].some(l=>l.taskId===t.id&&l.date===td);
+  if(!already){lid=uid('L');saveLog({id:lid,date:td,section:t.section||'',title:t.title,details:'Completed',assigned:t.assigned||'',deadline:t.deadline||'',taskId:t.id,created:Date.now()})}
+  toast('Done: '+t.title+(lid?' · added to today’s log':''),()=>{saveTask(prev);if(lid)delLog(lid)});
+}
+board.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const t=tasks.get(b.dataset.id);if(!t)return;
+  if(b.dataset.act==='open')openTask(t.id);
+  else if(b.dataset.act==='cycle'){const nx=NEXT[t.status]||'doing';saveTask({...t,status:nx,doneAt:''})}
+  else if(b.dataset.act==='tick')toggleDone(t);
+});
+$('#addTask').addEventListener('submit',e=>{
+  e.preventDefault();const f=e.target.elements,title=f.nt.value.trim();if(!title){f.nt.focus();return}
+  const t={id:uid('t'),title,details:'',by:f.nb.value.trim(),section:f.ns.value.trim(),status:'todo',assigned:today(),deadline:f.nd.value||'',subtasks:[],notes:'',created:Date.now(),doneAt:''};
+  saveTask(t);store.set('lastBy',t.by);store.set('lastSec',t.section);f.nt.value='';f.nd.value='';f.nt.focus();
+  toast('Added: '+title,()=>delTask(t.id));
+});
+function setGroup(g){ui.group=g;store.set('group',g);$$('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===g));renderBoard()}
+$$('.seg button').forEach(b=>b.addEventListener('click',()=>setGroup(b.dataset.g)));
+$('#showDone').checked=ui.showDone;
+$('#showDone').addEventListener('change',e=>{ui.showDone=e.target.checked;store.set('showDone',ui.showDone);renderBoard()});
+$('#copyRun').addEventListener('click',()=>{
+  const g=new Map();[...tasks.values()].filter(t=>t.status!=='done').sort((a,b)=>(a.created||0)-(b.created||0)).forEach(t=>{const k=t.by||'Unassigned';if(!g.has(k))g.set(k,[]);g.get(k).push(t)});
+  copyText([...g].map(([k,a])=>k+'\n'+a.map(t=>'- '+t.title+(t.status!=='todo'?' ['+ST[t.status]+']':'')+(t.deadline?' (due '+short(t.deadline)+')':'')).join('\n')).join('\n\n'),'Running list copied');
+});
+
+/* ---------- daily log ---------- */
+function renderLinkSel(){
+  const sel=$('[name=lk]');if(document.activeElement===sel)return;const v=sel.value;
+  const open=[...tasks.values()].filter(t=>t.status!=='done').sort((a,b)=>(a.by||'').localeCompare(b.by||'')||(a.created||0)-(b.created||0));
+  sel.innerHTML='<option value="">Not linked to a running task</option>'+open.map(t=>`<option value="${esc(t.id)}">${esc((t.by?t.by+' — ':'')+t.title)}</option>`).join('');
+  sel.value=open.some(t=>t.id===v)?v:'';
+}
+function lrow(l){
+  const t=l.taskId&&tasks.get(l.taskId);
+  return `<button type="button" class="lrow" data-id="${esc(l.id)}" data-fk="l${esc(l.id)}"><span class="sec">${esc(l.section||'No section')}</span><span class="lt"><b>${esc(l.title||'Untitled')}</b>${l.details?`<em>${esc(l.details)}</em>`:''}${t?`<small>Task: ${esc(t.title)}${t.by?' · '+esc(t.by):''}</small>`:''}</span></button>`;
+}
+function renderLog(){
+  $('#mlabel').textContent=monthName(month);
+  const all=[...logs.values()].filter(l=>/^\d{4}-\d{2}-\d{2}$/.test(l.date)),td=today();
+  const[y,m]=month.split('-').map(Number),nd=new Date(y,m,0).getDate(),cnt={};
+  all.forEach(l=>cnt[l.date]=(cnt[l.date]||0)+1);
+  const max=Math.max(4,...Object.values(cnt));
+  strip.innerHTML=Array.from({length:nd},(_,i)=>{const d=month+'-'+pad(i+1),c=cnt[d]||0;return `<button type="button" class="day${pd(d).getDay()===5?' fri':''}${d===td?' now':''}" data-day="${d}" aria-label="${long(d)}: ${c} ${c===1?'entry':'entries'}" title="${long(d)}: ${c}"><i style="height:${c?Math.max(8,c/max*52):0}px"></i><b>${i+1}</b></button>`}).join('');
+  $('#lcount').textContent=logLoaded?`${all.length} ${all.length===1?'entry':'entries'} on ${Object.keys(cnt).length} days`:'';
+  if(!logLoaded){logList.innerHTML='<p class="empty">Loading your log…</p>';return}
+  const list=all.filter(l=>!ui.q||[l.title,l.details,l.section].join(' ').toLowerCase().includes(ui.q)).sort((a,b)=>b.date.localeCompare(a.date)||(a.created||0)-(b.created||0));
+  const by=new Map();list.forEach(l=>{if(!by.has(l.date))by.set(l.date,[]);by.get(l.date).push(l)});
+  const fk=document.activeElement&&logList.contains(document.activeElement)?document.activeElement.dataset.fk:null;
+  logList.innerHTML=by.size?[...by].map(([d,a])=>`<section class="lday" id="d-${d}"><h3>${long(d)}${d===td?' · Today':''}<span>${a.length}</span></h3>${a.map(lrow).join('')}</section>`).join(''):`<p class="empty">${ui.q?'No log entries match your search.':'Nothing logged in '+monthName(month)+' yet.'}</p>`;
+  if(fk){const el=logList.querySelector(`[data-fk="${CSS.escape(fk)}"]`);if(el)el.focus()}
+}
+function shiftMonth(k){const[y,m]=month.split('-').map(Number),d=new Date(y,m-1+k,1);loadMonth(d.getFullYear()+'-'+pad(d.getMonth()+1))}
+$('#prev').addEventListener('click',()=>shiftMonth(-1));
+$('#next').addEventListener('click',()=>shiftMonth(1));
+strip.addEventListener('click',e=>{
+  const b=e.target.closest('[data-day]');if(!b)return;const d=b.dataset.day;
+  setLogDate(d);const g=document.getElementById('d-'+d);
+  if(g)g.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});else $('[name=lt]').focus();
+});
+logList.addEventListener('click',e=>{const b=e.target.closest('.lrow');if(b)openLog(b.dataset.id)});
+$('[name=lk]').addEventListener('change',e=>{
+  const t=tasks.get(e.target.value);if(!t)return;const f=$('#addLog').elements;
+  if(!f.lt.value.trim())f.lt.value=t.title;if(!f.ls.value.trim()&&t.section)f.ls.value=t.section;
+});
+$('#addLog').addEventListener('submit',e=>{
+  e.preventDefault();const f=e.target.elements,title=f.lt.value.trim();if(!title){f.lt.focus();return}
+  const date=logDate||today(),t=tasks.get(f.lk.value);
+  const l={id:uid('L'),date,section:f.ls.value.trim()||(t&&t.section)||'',title,details:f.lx.value.trim(),assigned:t?t.assigned||'':'',deadline:t?t.deadline||'':'',taskId:t?t.id:'',created:Date.now()};
+  if(date.slice(0,7)!==month)loadMonth(date.slice(0,7));
+  saveLog(l);store.set('lastLogSec',l.section);
+  f.lt.value='';f.lx.value='';f.lk.value='';f.lt.focus();
+  toast('Logged for '+long(date),()=>delLog(l.id));
+});
+
+/* ---------- export ---------- */
+const serial=s=>{if(!s)return null;const[y,m,d]=s.split('-').map(Number);return(Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/864e5};
+const xd=s=>s?pd(s).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}).replace(/ /g,'-'):'';
+const clean=v=>String(v??'').replace(/[\t\r\n]+/g,' ');
+function logRows(){
+  return [...logs.values()].sort((a,b)=>a.date.localeCompare(b.date)||(a.created||0)-(b.created||0)).map(l=>{
+    const t=l.taskId&&tasks.get(l.taskId);
+    return{sec:l.section||'',date:l.date,title:l.title||'',details:l.details||'',as:(t&&t.assigned)||l.assigned||'',dl:(t&&t.deadline)||l.deadline||''};
+  });
+}
+$('#copyLog').addEventListener('click',()=>{
+  const r=logRows();if(!r.length){toast('Nothing to copy for '+monthName(month));return}
+  copyText(r.map(x=>[x.sec,xd(x.date),x.title,x.details,xd(x.as),xd(x.dl)].map(clean).join('\t')).join('\n'),`Copied ${r.length} rows: paste them into Excel under your header row`);
+});
+function loadX(){
+  if(window.XLSX)return Promise.resolve(window.XLSX);
+  return new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>ok(window.XLSX);s.onerror=no;document.head.appendChild(s)});
+}
+$('#xl').addEventListener('click',async()=>{
+  const btn=$('#xl'),old=btn.textContent;btn.disabled=true;btn.textContent='Preparing…';
+  try{
+    const X=await loadX();
+    const fmt=(ws,rows,cols)=>rows.forEach((r,i)=>cols.forEach(c=>{const a=X.utils.encode_cell({r:i+1,c});if(ws[a]&&ws[a].t==='n')ws[a].z='dd-mmm-yy'}));
+    const wb=X.utils.book_new();
+    const r1=logRows().map(x=>[x.sec,serial(x.date),x.title,x.details,serial(x.as),serial(x.dl)]);
+    const ws1=X.utils.aoa_to_sheet([['Section','Date','Task Name','Task Details','Assign Date','Dead line'],...r1]);
+    fmt(ws1,r1,[1,4,5]);ws1['!cols']=[{wch:14},{wch:11},{wch:44},{wch:50},{wch:12},{wch:12}];
+    X.utils.book_append_sheet(wb,ws1,monthName(month));
+    const open=[...tasks.values()].filter(t=>t.status!=='done').sort((a,b)=>(a.by||'').localeCompare(b.by||'')||(a.created||0)-(b.created||0));
+    const r2=open.map(t=>[t.by||'',t.title||'',t.section||'',ST[t.status]||'To do',serial(t.assigned),serial(t.deadline),(t.subtasks||[]).map(s=>(s.d?'[x] ':'[ ] ')+s.t).join('\n'),t.details||'',t.notes||'']);
+    const ws2=X.utils.aoa_to_sheet([['Assigned by','Task','Section','Status','Assign Date','Dead line','Steps','Details','Notes'],...r2]);
+    fmt(ws2,r2,[4,5]);ws2['!cols']=[{wch:16},{wch:40},{wch:14},{wch:12},{wch:12},{wch:12},{wch:40},{wch:40},{wch:30}];
+    X.utils.book_append_sheet(wb,ws2,'Running tasks');
+    X.writeFile(wb,`Task log ${monthName(month)}.xlsx`);
+    toast('Excel file downloaded to this computer');
+  }catch(e){toast('Couldn’t make the file here. Use Copy for Excel, or Back up to laptop at the top.')}
+  finally{btn.disabled=false;btn.textContent=old}
+});
+
+/* ---------- notes ---------- */
+let nTimer;
+notesEl.addEventListener('input',()=>{
+  $('#nstat').textContent='Typing…';clearTimeout(nTimer);
+  nTimer=setTimeout(()=>{notesText=notesEl.value;enqueue('saveNotes',notesText);$('#nstat').textContent='Saved'},800);
+});
+
+/* ---------- edit dialog ---------- */
+const dlg=$('#dlg'),dbox=$('#dbox');let cur=null,kind=null,dirty=false,dTimer,backFk=null;
+const opt=(v,l,sel)=>`<option value="${esc(v)}"${v===sel?' selected':''}>${esc(l)}</option>`;
+function drawSubs(){$('#subs').innerHTML=cur.subtasks.map((s,i)=>`<div class="sub"><input type="checkbox" data-sc="${i}"${s.d?' checked':''} aria-label="Step done"><input data-si="${i}" value="${esc(s.t)}" aria-label="Step"><button type="button" data-sr="${i}" aria-label="Remove step">×</button></div>`).join('')}
+function openTask(id){
+  const t=tasks.get(id);if(!t)return;kind='task';cur=JSON.parse(JSON.stringify(t));cur.subtasks=cur.subtasks||[];
+  dbox.innerHTML=`<div class="dhead"><h2 id="dtitle">Task</h2><button type="button" class="x" data-d="close" aria-label="Close">×</button></div>
+  <label>Task<input data-f="title" value="${esc(cur.title)}"></label>
+  <div class="g2"><label>Status<select data-f="status">${Object.entries(ST).map(([k,v])=>opt(k,v,cur.status||'todo')).join('')}</select></label>
+  <label>Assigned by<input data-f="by" list="people" value="${esc(cur.by)}"></label>
+  <label>Section<input data-f="section" list="secs" value="${esc(cur.section)}"></label></div>
+  <div class="g2"><label>Assign date<input type="date" data-f="assigned" value="${esc(cur.assigned)}"></label>
+  <label>Deadline<input type="date" data-f="deadline" value="${esc(cur.deadline)}"></label></div>
+  <label>Details<textarea data-f="details" rows="3">${esc(cur.details)}</textarea></label>
+  <fieldset><legend>Steps</legend><div id="subs"></div><input id="newsub" placeholder="Add a step and press Enter" aria-label="Add a step"></fieldset>
+  <label>Notes<textarea data-f="notes" rows="3">${esc(cur.notes)}</textarea></label>
+  <div class="dfoot"><button type="button" data-d="logtoday">Log work today</button><button type="button" class="danger" data-d="del">Delete</button><span class="sp"></span><button type="button" class="primary" data-d="close">Close</button></div>`;
+  drawSubs();show();
+}
+function openLog(id){
+  const l=logs.get(id);if(!l)return;kind='log';cur=JSON.parse(JSON.stringify(l));
+  const all=[...tasks.values()].sort((a,b)=>(a.by||'').localeCompare(b.by||'')||(a.created||0)-(b.created||0));
+  dbox.innerHTML=`<div class="dhead"><h2 id="dtitle">Log entry</h2><button type="button" class="x" data-d="close" aria-label="Close">×</button></div>
+  <label>What you worked on<input data-f="title" value="${esc(cur.title)}"></label>
+  <div class="g2"><label>Date<input type="date" data-f="date" value="${esc(cur.date)}"></label>
+  <label>Section<input data-f="section" list="secs" value="${esc(cur.section)}"></label></div>
+  <label>Details<textarea data-f="details" rows="3">${esc(cur.details)}</textarea></label>
+  <label>Running task<select data-f="taskId">${opt('','Not linked',cur.taskId||'')}${all.map(t=>opt(t.id,(t.by?t.by+' — ':'')+t.title+(t.status==='done'?' (done)':''),cur.taskId||'')).join('')}</select></label>
+  <div class="g2"><label>Assign date<input type="date" data-f="assigned" value="${esc(cur.assigned)}"></label>
+  <label>Deadline<input type="date" data-f="deadline" value="${esc(cur.deadline)}"></label></div>
+  <div class="dfoot"><button type="button" class="danger" data-d="del">Delete</button><span class="sp"></span><button type="button" class="primary" data-d="close">Close</button></div>`;
+  show();
+}
+function show(){
+  const a=document.activeElement;backFk=a&&a.dataset?a.dataset.fk:null;dirty=false;
+  dlg.hidden=false;document.body.classList.add('modal');setTimeout(()=>{const f=$('[data-f=title]',dbox);f&&f.focus()},0);
+}
+function commit(){
+  clearTimeout(dTimer);if(!cur||!dirty)return;dirty=false;
+  const c=JSON.parse(JSON.stringify(cur));if(!String(c.title||'').trim())c.title='Untitled';
+  if(kind==='task')saveTask(c);else if(c.date)saveLog(c);
+}
+function hide(){
+  commit();cur=null;dlg.hidden=true;document.body.classList.remove('modal');
+  if(backFk){const el=document.querySelector(`[data-fk="${CSS.escape(backFk)}"]`);if(el)el.focus()}
+}
+function changed(){dirty=true;clearTimeout(dTimer);dTimer=setTimeout(commit,600)}
+function onField(e){
+  if(!cur)return;const el=e.target,f=el.dataset.f;
+  if(f){cur[f]=el.value;if(f==='status')cur.doneAt=el.value==='done'?(cur.doneAt||today()):'';changed()}
+  else if(el.dataset.si!=null){cur.subtasks[+el.dataset.si].t=el.value;changed()}
+  else if(el.dataset.sc!=null){cur.subtasks[+el.dataset.sc].d=el.checked;changed()}
+}
+dbox.addEventListener('input',onField);dbox.addEventListener('change',onField);
+dbox.addEventListener('keydown',e=>{
+  if(e.key!=='Enter')return;
+  if(e.target.id==='newsub'){e.preventDefault();const v=e.target.value.trim();if(!v)return;cur.subtasks.push({t:v,d:false});e.target.value='';drawSubs();changed()}
+  else if(e.target.dataset.si!=null){e.preventDefault();$('#newsub').focus()}
+  else if(e.target.tagName==='INPUT'&&e.target.dataset.f){e.preventDefault();commit()}
+});
+dlg.addEventListener('click',e=>{
+  const sr=e.target.closest('[data-sr]');if(sr){cur.subtasks.splice(+sr.dataset.sr,1);drawSubs();changed();return}
+  const b=e.target.closest('[data-d]');if(!b)return;const a=b.dataset.d;
+  if(a==='close')hide();
+  else if(a==='logtoday'){
+    commit();const t=cur,td=today(),l={id:uid('L'),date:td,section:t.section||'',title:t.title,details:'',assigned:t.assigned||'',deadline:t.deadline||'',taskId:t.id,created:Date.now()};
+    if(td.slice(0,7)!==month)loadMonth(td.slice(0,7));saveLog(l);toast('Added to today’s log',()=>delLog(l.id));
+  }
+  else if(a==='del'){
+    if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='Click again to delete';setTimeout(()=>{if(b.isConnected){b.classList.remove('armed');b.textContent='Delete'}},4000);return}
+    const k=kind,id=cur.id,prev=k==='task'?tasks.get(id):logs.get(id);cur=null;dirty=false;hide();
+    if(k==='task'){delTask(id);toast('Task deleted',()=>prev&&saveTask(prev))}else{delLog(id);toast('Log entry deleted',()=>prev&&saveLog(prev))}
+  }
+});
+dlg.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){e.preventDefault();hide();return}
+  if(e.key==='Tab'){const f=$$('button,input,select,textarea',dbox).filter(x=>!x.disabled);const a=f[0],z=f[f.length-1];
+    if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}
+});
+
+/* ---------- search, views, shortcuts ---------- */
+$('#q').addEventListener('input',e=>{ui.q=e.target.value.trim().toLowerCase();renderBoard();renderLog()});
+function setView(v){
+  if(!['board','log','notes'].includes(v))v='board';store.set('view',v);
+  $$('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
+  $$('.tab').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));
+  $('#qbar').hidden=v==='notes';
+  if(v==='log')renderLog();
+}
+$$('.tab').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.v)));
+addEventListener('keydown',e=>{
+  if(e.key==='/'&&dlg.hidden&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('#q').focus()}
+});
+/* ---------- GitHub settings ---------- */
+function openSetup(){
+  const c=cfg()||{};kind=null;cur=null;
+  dbox.innerHTML=`<div class="dhead"><h2 id="dtitle">Connect to GitHub</h2><button type="button" class="x" data-d="close" aria-label="Close">×</button></div>
+  <p style="margin:0;color:var(--mut)">Your tasks are saved as one file, <b>data.json</b>, in a private GitHub repo. Enter the repo and an access token once on each device.</p>
+  <label>Data repo (owner/name)<input id="ghRepo" value="${esc(c.repo||'rezwantoha/task-data')}" autocomplete="off"></label>
+  <label>Access token<input id="ghTok" type="password" value="${esc(c.token||'')}" placeholder="github_pat_…" autocomplete="off"></label>
+  <p id="ghMsg" style="color:var(--red);min-height:1.5em;margin:10px 0 0"></p>
+  <div class="dfoot"><span class="sp"></span><button type="button" data-d="close">Cancel</button><button type="button" class="primary" id="ghSave">Save and connect</button></div>`;
+  show();
+}
+dbox.addEventListener('click',async e=>{
+  if(e.target.id!=='ghSave')return;
+  const repo=$('#ghRepo').value.trim().replace(/^https:\/\/github\.com\//,'').replace(/\.git$/,''),token=$('#ghTok').value.trim(),m=$('#ghMsg');
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){m.textContent='Repo must look like owner/name';return}
+  if(!token){m.textContent='Paste your access token';return}
+  const old=cfg();store.set('gh',{repo,token});m.style.color='var(--mut)';m.textContent='Checking…';
+  try{await loadRemote()}catch(x){store.set('gh',old);m.style.color='var(--red)';m.textContent=x.status===401||x.status===403?'GitHub rejected that token (or it can’t access this repo).':x.status===404?'Repo not found. Check the name and that the token covers it.':'Couldn’t reach GitHub.';return}
+  hasGoogle=true;hide();toast(sha?'Connected':'Connected: repo is empty. Use Restore to load your tasks.');
+  tasks=new Map();logs=new Map();tasksLoaded=false;logLoaded=false;refresh();loadMonth(month);
+});
+$('#setBtn').addEventListener('click',openSetup);
+
+/* ---------- backup and restore ---------- */
+function bakInfo(){
+  const t=store.get('lastBackup',''),el=$('#bakInfo');
+  const days=t?-dayDiff(t):null;
+  el.textContent=t?'Last backup: '+(days===0?'today':short(t)):'No backup yet';
+  el.classList.toggle('old',days===null||days>7);
+}
+$('#bakBtn').addEventListener('click',()=>{
+  const blob=new Blob([JSON.stringify({app:'task-manager',saved:new Date().toISOString(),...DB},null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='TaskManager-backup-'+today()+'.json';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  store.set('lastBackup',today());bakInfo();toast('Backup saved to your Downloads folder. Drag it into Google Drive to keep a copy there.');
+});
+$('#resBtn').addEventListener('click',()=>$('#resIn').click());
+$('#resIn').addEventListener('change',e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const d=JSON.parse(r.result);if(!Array.isArray(d.tasks)||!Array.isArray(d.log))throw 0;
+      if(!confirm('Replace everything on this page with the backup ('+d.tasks.length+' tasks, '+d.log.length+' log entries)?'))return;
+      (async()=>{try{if(!remoteLoaded)await loadRemote()}catch(x){}DB={tasks:d.tasks,log:d.log,notes:d.notes||''};try{await putRemote();setSync('Saved to GitHub')}catch(x){setSync(ghErr(x,0),true);toast('Restored here, but GitHub did not accept it yet');}})();
+      store.set('cache',null);pending=[];store.set('pending',[]);
+      tasks=new Map(DB.tasks.map(t=>[t.id,t]));notesText=DB.notes;notesEl.value=notesText;
+      loadMonth(month);renderAllTasks();toast('Backup restored');
+    }catch(x){toast('That file is not a Task Manager backup')}
+  };
+  r.readAsText(f);
+});
+
+/* ---------- automatic date for log entries ---------- */
+let logDate=null; // null means "today", worked out at the moment you add
+const whenEl=$('#when'),whenIn=$('[name=ld]'),whenTxt=$('#whenTxt'),whenBtn=$('#whenBtn');
+function renderWhen(){
+  const d=logDate||today();whenIn.value=d;whenIn.hidden=true;whenTxt.hidden=false;
+  whenTxt.textContent=(logDate?'Earlier day: ':'Today · ')+short(d);
+  whenEl.classList.toggle('back',!!logDate);whenBtn.textContent=logDate?'Back to today':'Change';
+}
+function setLogDate(d){logDate=d&&d!==today()?d:null;renderWhen()}
+whenBtn.addEventListener('click',()=>{
+  if(logDate){setLogDate(null);return}
+  whenTxt.hidden=true;whenIn.hidden=false;whenIn.value=today();whenIn.focus();try{whenIn.showPicker()}catch(e){}
+});
+whenIn.addEventListener('change',()=>{if(whenIn.value)setLogDate(whenIn.value)});
+whenIn.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==whenIn)renderWhen()},150));
+function checkDay(){
+  if(today()===dayNow)return;dayNow=today();
+  $('#today').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  renderWhen();renderBoard();renderStats();renderLog();
+}
+setInterval(checkDay,60000);
+const wake=()=>{checkDay();if(Date.now()-lastRefresh>20000)refresh()};
+addEventListener('focus',wake);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});
+addEventListener('online',()=>{pump();refresh()});
+
+/* ---------- start ---------- */
+$('#today').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+$('[name=nb]').value=store.get('lastBy','');$('[name=ns]').value=store.get('lastSec','');$('[name=ls]').value=store.get('lastLogSec','');
+const cached=store.get('cache',null);
+if(cached){
+  cached.tasks.forEach(t=>tasks.set(t.id,t));
+  if(cached.month===month){cached.log.forEach(l=>logs.set(l.id,l));logLoaded=true}
+  notesText=cached.notes||'';notesEl.value=notesText;enableNotes();tasksLoaded=true;
+  setSync('Showing saved copy, syncing…');
+}
+bakInfo();renderWhen();setGroup(ui.group);lists();renderAllTasks();setView(store.get('view','board'));renderLog();
+if(hasGoogle){refresh();pump()}
+else{
+  setSync('Not set up: open Settings',true);openSetup();
+  if(!cached){tasksLoaded=logLoaded=true;enableNotes();renderAllTasks();renderLog()}
+}
+}
+</script>
+</body>
+</html>
