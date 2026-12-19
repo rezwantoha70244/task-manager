@@ -65,7 +65,7 @@ h1,h2,h3{font-weight:600;line-height:1.1;margin:0}
   </div>
   <div class="wrap">
     <div id="stats" class="stats"></div>
-    <nav class="tabs" aria-label="Views"><button type="button" class="tab" data-v="board">Running tasks</button><button type="button" class="tab" data-v="log">Daily log</button><button type="button" class="tab" data-v="notes">Notes</button></nav>
+    <nav class="tabs" aria-label="Views"><button type="button" class="tab" data-v="log">Daily log</button><button type="button" class="tab" data-v="board">Running tasks</button><button type="button" class="tab" data-v="notes">Notes</button></nav>
   </div>
 </header>
 
@@ -126,7 +126,7 @@ main.wrap{padding-top:20px;padding-bottom:64px}
 .due.late{color:var(--red);font-weight:600}
 .due.soon{color:var(--ink);font-weight:600}
 </style>
-<section id="v-board" class="view">
+<section id="v-board" class="view" hidden>
   <form id="addTask" class="add" autocomplete="off">
     <input name="nt" placeholder="New task, e.g. Recheck 12J tube drawing" aria-label="New task">
     <select name="nb" class="giver" data-blank="Assigned by (choose)" aria-label="Assigned by"></select>
@@ -166,7 +166,7 @@ main.wrap{padding-top:20px;padding-bottom:64px}
 .lt small{font-size:13px;color:var(--mut);display:block;margin-top:2px}
 @media(max-width:600px){.lrow{grid-template-columns:1fr;gap:2px}}
 </style>
-<section id="v-log" class="view" hidden>
+<section id="v-log" class="view">
   <form id="addLog" class="add" autocomplete="off">
     <input name="lt" placeholder="What did you work on?" aria-label="What did you work on?">
     <input name="ls" list="secs" placeholder="Section" aria-label="Section">
@@ -821,7 +821,7 @@ if(cached){
   notesText=cached.notes||'';notesEl.value=notesText;enableNotes();tasksLoaded=true;
   setSync('Showing saved copy, syncing…');
 }
-bakInfo();renderWhen();setGroup(ui.group);lists();renderAllTasks();setView(store.get('view','board'));renderLog();
+bakInfo();renderWhen();setGroup(ui.group);lists();renderAllTasks();setView('log');renderLog();
 if(hasGoogle){refresh();pump()}
 else{
   setSync('Not set up: open Settings',true);openSetup();
