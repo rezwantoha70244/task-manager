@@ -570,7 +570,8 @@ async function cpUpdate(){
   try{const r=await cpCollect();if(my!==cpTick)return;
     if(!r){info.textContent='Choose a start date that is on or before the end date.';info.style.color='var(--red)';return}
     const days=new Set(r.map(l=>l.date)).size;info.style.color='var(--mut)';
-    info.textContent=r.length?`${r.length} ${r.length===1?'entry':'entries'} on ${days} ${days===1?'day':'days'}`:'No entries in this range.'}
+    const one=$('#cpFrom').value===$('#cpTo').value;$('#cpFmt').disabled=one;
+    info.textContent=r.length?(one?`${r.length} ${r.length===1?'entry':'entries'}: copies the task and details only`:`${r.length} ${r.length===1?'entry':'entries'} on ${days} ${days===1?'day':'days'}`):'No entries in this range.'}
   catch(e){if(my===cpTick){info.textContent='Couldn’t load another month right now.';info.style.color='var(--red)'}}
 }
 function cpPreset(p){
@@ -597,8 +598,9 @@ document.getElementById('dbox').addEventListener('click',async e=>{
   try{
     const r=await cpCollect();if(!r){toast('Choose a start date that is on or before the end date');return}
     if(!r.length){toast('No entries in this range');return}
-    let txt;
-    if($('#cpFmt').value==='xl')txt=r.map(l=>{const t=l.taskId&&tasks.get(l.taskId);return [l.section||'',xd(l.date),l.title||'',l.details||'',xd((t&&t.assigned)||l.assigned||''),xd((t&&t.deadline)||l.deadline||'')].map(clean).join('\t')}).join('\n');
+    let txt;const single=$('#cpFrom').value===$('#cpTo').value;
+    if(single)txt=r.map(l=>'- '+clean(l.title)+(l.details?' — '+clean(l.details):'')).join('\n');
+    else if($('#cpFmt').value==='xl')txt=r.map(l=>{const t=l.taskId&&tasks.get(l.taskId);return [l.section||'',xd(l.date),l.title||'',l.details||'',xd((t&&t.assigned)||l.assigned||''),xd((t&&t.deadline)||l.deadline||'')].map(clean).join('\t')}).join('\n');
     else{const g=new Map();r.forEach(l=>{if(!g.has(l.date))g.set(l.date,[]);g.get(l.date).push(l)});
       txt=[...g].map(([d,a])=>pd(d).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'\n'+a.map(l=>'- '+clean(l.title)+(l.details?' — '+clean(l.details):'')+(byOf(l)?' ['+byOf(l)+']':'')).join('\n')).join('\n\n')}
     const n=r.length;hide();copyText(txt,`Copied ${n} ${n===1?'entry':'entries'}`+($('#cpFmt')?'':''));
