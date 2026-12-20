@@ -43,7 +43,7 @@ h1,h2,h3{font-weight:600;line-height:1.1;margin:0}
 .stats div{font-size:14px;opacity:.9}
 .stats b{display:block;font-size:30px;line-height:1.1}
 .stats .red b{color:#ffb3b8}
-.tabs{display:flex;gap:4px}
+.tabs{display:flex;gap:4px;margin-top:16px}
 .tab{color:#fff;background:none;border:0;padding:12px 18px 11px;border-radius:10px 10px 0 0;font-weight:600}
 .tab[aria-current=page]{background:var(--bg);color:var(--ink)}
 .tab:not([aria-current=page]):hover{background:rgba(255,255,255,.1)}
@@ -167,21 +167,26 @@ main.wrap{padding-top:20px;padding-bottom:64px}
 @media(max-width:600px){.lrow{grid-template-columns:1fr;gap:2px}}
 </style>
 <style>
-.run{background:var(--panel);border-radius:12px;padding:14px 16px 12px;margin-bottom:16px}
-.runhead{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
-.runhead h2{font-size:20px}
-.runhead h2 span{color:var(--mut);font-weight:400;font-size:15px;margin-left:6px}
-.quick{display:flex;gap:8px;flex:1 1 380px;margin-left:auto;max-width:620px}
-.quick input{flex:3 1 200px}.quick select{flex:1 1 160px}.quick button{flex:none}
-.runcols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:6px 22px;margin-top:10px}
-.rcol h3{font-size:15px;color:var(--blue);display:flex;justify-content:space-between;gap:8px;padding:0 2px 4px;border-bottom:1px solid var(--line)}
-.rcol h3 span{color:var(--mut);font-weight:400}
-.mini{display:flex;align-items:flex-start;flex-wrap:wrap;column-gap:6px}
-.mini .tick{width:40px;height:40px;min-height:40px}
-.mini .ttl{flex:1 1 120px;padding:9px 0;font-weight:400;font-size:15px}
-.mini .due,.mini .tag{font-size:12px;color:var(--mut);padding-top:11px;white-space:nowrap}
+.run{background:var(--panel);border-radius:14px;padding:22px 26px 18px;margin-bottom:20px}
+.runhead{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 36px}
+.runhead h2{font-size:32px;line-height:1.1;letter-spacing:-.01em}
+.rstats{display:flex;flex-wrap:wrap;gap:8px clamp(20px,3.5vw,40px)}
+.rstats div{font-size:14px;color:var(--mut)}
+.rstats b{display:block;font-size:34px;line-height:1.05;color:var(--blue)}
+.rstats .red b{color:var(--red)}
+.runadd{margin-top:16px}
+.quick{display:flex;gap:10px;max-width:760px}
+.quick input{flex:3 1 220px;font-size:17px;min-height:48px}.quick select{flex:1 1 170px;font-size:16px;min-height:48px}.quick button{flex:none;min-height:48px;padding:0 22px}
+.runcols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px 30px;margin-top:20px}
+.rcol h3{font-size:20px;color:var(--blue);display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:0 2px 6px;border-bottom:2px solid var(--line)}
+.rcol h3 span{color:var(--mut);font-weight:400;font-size:16px}
+.mini{display:flex;align-items:flex-start;flex-wrap:wrap;column-gap:8px;border-bottom:1px solid var(--line)}
+.mini .tick{width:48px;height:52px;min-height:48px}
+.mini .tick i{width:26px;height:26px}
+.mini .ttl{flex:1 1 130px;padding:13px 0;font-weight:500;font-size:18px;line-height:1.3}
+.mini .due,.mini .tag{font-size:13px;color:var(--mut);padding-top:16px;white-space:nowrap}
 .mini .tag{color:var(--blue);font-weight:600}
-.more{background:none;border:0;min-height:36px;padding:0 4px;color:var(--blue);font-size:14px;font-weight:600}
+.more{background:none;border:0;min-height:44px;padding:0 4px;color:var(--blue);font-size:16px;font-weight:600}
 .lgrid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:0 32px;align-items:start}
 .mst{position:sticky;top:12px;border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:22px}
 .mst h3{font-size:18px;margin-bottom:12px}
@@ -211,12 +216,13 @@ main.wrap{padding-top:20px;padding-bottom:64px}
 .brow em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brow u{display:block;height:8px;border-radius:4px;background:var(--blue);text-decoration:none}
 .brow b{font-weight:400;color:var(--mut);text-align:right}
-@media(max-width:900px){.lgrid{grid-template-columns:minmax(0,1fr)}.mst{position:static;order:-1;margin-top:8px}.quick{margin-left:0;flex-basis:100%;max-width:none}}
-@media(max-width:600px){.quick{flex-wrap:wrap}.quick button{flex:1 1 100%}}
+@media(max-width:900px){.lgrid{grid-template-columns:minmax(0,1fr)}.mst{position:static;order:-1;margin-top:8px}.quick{max-width:none}}
+@media(max-width:600px){.run{padding:18px 16px 14px}.runhead h2{font-size:28px}.rstats b{font-size:30px}.quick{flex-wrap:wrap}.quick button{flex:1 1 100%}}
 </style>
 <section id="v-log" class="view">
   <div class="run">
-    <div class="runhead"><h2>Running tasks<span id="runCount"></span></h2>
+    <div class="runhead"><h2>Running tasks</h2><div id="runStats" class="rstats"></div></div>
+    <div class="runadd">
       <form id="quickTask" class="quick" autocomplete="off"><input name="qt" placeholder="New task to do later…" aria-label="New running task"><select name="qb" class="giver" data-blank="Assigned by" aria-label="Assigned by"></select><button class="primary">Add task</button></form>
     </div>
     <div id="runCols" class="runcols"><p class="empty">Loading your tasks…</p></div>
@@ -459,7 +465,8 @@ function renderStats(){
   const doing=open.filter(t=>t.status==='doing').length;
   const s=[[open.length,'open tasks'],[doing,'in progress'],[over,'overdue',over?'red':''],[week,'due in 7 days']];
   if(month===today().slice(0,7)&&logLoaded)s.push([[...logs.values()].filter(l=>l.date===today()).length,'logged today']);
-  $('#stats').innerHTML=tasksLoaded?s.map(([n,l,c])=>`<div class="${c||''}"><b>${n}</b>${l}</div>`).join(''):'<div><b>…</b>loading</div>';
+  const h=tasksLoaded?s.map(([n,l,c])=>`<div class="${c||''}"><b>${n}</b>${l}</div>`).join(''):'<div><b>…</b>loading</div>';
+  $('#stats').innerHTML=h;$('#runStats').innerHTML=h;
 }
 
 /* ---------- board ---------- */
@@ -569,13 +576,12 @@ function renderRun(){
   if(!runBox)return;
   if(!tasksLoaded){runBox.innerHTML='<p class="empty">Loading your tasks…</p>';return}
   const open=[...tasks.values()].filter(t=>t.status!=='done'&&matchT(t));
-  $('#runCount').textContent=open.length?open.length+' open':'';
   const g=new Map();
   [...open].sort((a,b)=>(a.created||0)-(b.created||0)).forEach(t=>{const k=t.by||'Unassigned';if(!g.has(k))g.set(k,[])});
   open.forEach(t=>g.get(t.by||'Unassigned').push(t));
   const sortIn=(a,b)=>(ORD[a.status]??1)-(ORD[b.status]??1)||(a.deadline||'9999').localeCompare(b.deadline||'9999')||(a.created||0)-(b.created||0);
   const fk=document.activeElement&&runBox.contains(document.activeElement)?document.activeElement.dataset.fk:null;
-  runBox.innerHTML=g.size?[...g].map(([k,a])=>{a.sort(sortIn);return `<section class="rcol"><h3>${esc(k)}<span>${a.length}</span></h3>${a.slice(0,6).map(mini).join('')}${a.length>6?`<button type="button" class="more" data-go="1">+ ${a.length-6} more</button>`:''}</section>`}).join(''):`<p class="empty">${ui.q?'No running tasks match your search.':'Nothing waiting. Add a task above.'}</p>`;
+  runBox.innerHTML=g.size?[...g].map(([k,a])=>{a.sort(sortIn);return `<section class="rcol"><h3>${esc(k)}<span>${a.length}</span></h3>${a.slice(0,8).map(mini).join('')}${a.length>8?`<button type="button" class="more" data-go="1">+ ${a.length-8} more</button>`:''}</section>`}).join(''):`<p class="empty">${ui.q?'No running tasks match your search.':'Nothing waiting. Add a task above.'}</p>`;
   if(fk){const el=runBox.querySelector(`[data-fk="${CSS.escape(fk)}"]`);if(el)el.focus()}
 }
 $('#quickTask').addEventListener('submit',e=>{
@@ -834,7 +840,7 @@ function setView(v){
   if(!['board','log','notes'].includes(v))v='board';store.set('view',v);
   $$('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
   $$('.tab').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));
-  $('#qbar').hidden=v==='notes';
+  $('#qbar').hidden=v==='notes';$('#stats').hidden=v==='log';
   if(v==='log')renderLog();
 }
 $$('.tab').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.v)));
