@@ -43,7 +43,7 @@ h1,h2,h3{font-weight:600;line-height:1.1;margin:0}
 .stats div{font-size:14px;opacity:.9}
 .stats b{display:block;font-size:30px;line-height:1.1}
 .stats .red b{color:#ffb3b8}
-.tabs{display:flex;gap:4px;margin-top:16px}
+.tabs{display:flex;gap:4px}
 .tab{color:#fff;background:none;border:0;padding:12px 18px 11px;border-radius:10px 10px 0 0;font-weight:600}
 .tab[aria-current=page]{background:var(--bg);color:var(--ink)}
 .tab:not([aria-current=page]):hover{background:rgba(255,255,255,.1)}
@@ -167,26 +167,23 @@ main.wrap{padding-top:20px;padding-bottom:64px}
 @media(max-width:600px){.lrow{grid-template-columns:1fr;gap:2px}}
 </style>
 <style>
-.run{background:var(--panel);border-radius:14px;padding:22px 26px 18px;margin-bottom:20px}
+.run{background:var(--panel);border-radius:16px;padding:30px 34px 24px;margin-bottom:24px}
 .runhead{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 36px}
-.runhead h2{font-size:32px;line-height:1.1;letter-spacing:-.01em}
-.rstats{display:flex;flex-wrap:wrap;gap:8px clamp(20px,3.5vw,40px)}
-.rstats div{font-size:14px;color:var(--mut)}
-.rstats b{display:block;font-size:34px;line-height:1.05;color:var(--blue)}
-.rstats .red b{color:var(--red)}
-.runadd{margin-top:16px}
+.runhead h2{font-size:44px;line-height:1.1;letter-spacing:-.015em}
+.runadd{margin-top:20px}
 .quick{display:flex;gap:10px;max-width:760px}
-.quick input{flex:3 1 220px;font-size:17px;min-height:48px}.quick select{flex:1 1 170px;font-size:16px;min-height:48px}.quick button{flex:none;min-height:48px;padding:0 22px}
-.runcols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px 30px;margin-top:20px}
-.rcol h3{font-size:20px;color:var(--blue);display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:0 2px 6px;border-bottom:2px solid var(--line)}
-.rcol h3 span{color:var(--mut);font-weight:400;font-size:16px}
+.quick input{flex:3 1 220px;font-size:19px;min-height:56px}.quick select{flex:1 1 180px;font-size:18px;min-height:56px}.quick button{flex:none;min-height:56px;padding:0 28px;font-size:18px}
+.runcols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:22px 36px;margin-top:28px}
+.rcol h3{font-size:26px;color:var(--blue);display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:0 2px 6px;border-bottom:2px solid var(--line)}
+.rcol h3 span{color:var(--mut);font-weight:400;font-size:20px}
 .mini{display:flex;align-items:flex-start;flex-wrap:wrap;column-gap:8px;border-bottom:1px solid var(--line)}
-.mini .tick{width:48px;height:52px;min-height:48px}
-.mini .tick i{width:26px;height:26px}
-.mini .ttl{flex:1 1 130px;padding:13px 0;font-weight:500;font-size:18px;line-height:1.3}
-.mini .due,.mini .tag{font-size:13px;color:var(--mut);padding-top:16px;white-space:nowrap}
+.mini .tick{width:56px;height:64px;min-height:56px}
+.mini .tick i{width:32px;height:32px}
+.mini .tick svg{width:18px}
+.mini .ttl{flex:1 1 130px;padding:16px 0;font-weight:500;font-size:22px;line-height:1.3}
+.mini .due,.mini .tag{font-size:15px;color:var(--mut);padding-top:21px;white-space:nowrap}
 .mini .tag{color:var(--blue);font-weight:600}
-.more{background:none;border:0;min-height:44px;padding:0 4px;color:var(--blue);font-size:16px;font-weight:600}
+.more{background:none;border:0;min-height:48px;padding:0 4px;color:var(--blue);font-size:18px;font-weight:600}
 .lgrid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:0 32px;align-items:start}
 .mst{position:sticky;top:12px;border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:22px}
 .mst h3{font-size:18px;margin-bottom:12px}
@@ -217,11 +214,11 @@ main.wrap{padding-top:20px;padding-bottom:64px}
 .brow u{display:block;height:8px;border-radius:4px;background:var(--blue);text-decoration:none}
 .brow b{font-weight:400;color:var(--mut);text-align:right}
 @media(max-width:900px){.lgrid{grid-template-columns:minmax(0,1fr)}.mst{position:static;order:-1;margin-top:8px}.quick{max-width:none}}
-@media(max-width:600px){.run{padding:18px 16px 14px}.runhead h2{font-size:28px}.rstats b{font-size:30px}.quick{flex-wrap:wrap}.quick button{flex:1 1 100%}}
+@media(max-width:600px){.run{padding:20px 16px 16px}.runhead h2{font-size:34px}.mini .ttl{font-size:20px}.quick{flex-wrap:wrap}.quick button{flex:1 1 100%}}
 </style>
 <section id="v-log" class="view">
   <div class="run">
-    <div class="runhead"><h2>Running tasks</h2><div id="runStats" class="rstats"></div></div>
+    <div class="runhead"><h2>Running tasks</h2></div>
     <div class="runadd">
       <form id="quickTask" class="quick" autocomplete="off"><input name="qt" placeholder="New task to do later…" aria-label="New running task"><select name="qb" class="giver" data-blank="Assigned by" aria-label="Assigned by"></select><button class="primary">Add task</button></form>
     </div>
@@ -466,7 +463,7 @@ function renderStats(){
   const s=[[open.length,'open tasks'],[doing,'in progress'],[over,'overdue',over?'red':''],[week,'due in 7 days']];
   if(month===today().slice(0,7)&&logLoaded)s.push([[...logs.values()].filter(l=>l.date===today()).length,'logged today']);
   const h=tasksLoaded?s.map(([n,l,c])=>`<div class="${c||''}"><b>${n}</b>${l}</div>`).join(''):'<div><b>…</b>loading</div>';
-  $('#stats').innerHTML=h;$('#runStats').innerHTML=h;
+  $('#stats').innerHTML=h;
 }
 
 /* ---------- board ---------- */
@@ -840,7 +837,7 @@ function setView(v){
   if(!['board','log','notes'].includes(v))v='board';store.set('view',v);
   $$('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
   $$('.tab').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));
-  $('#qbar').hidden=v==='notes';$('#stats').hidden=v==='log';
+  $('#qbar').hidden=v==='notes';
   if(v==='log')renderLog();
 }
 $$('.tab').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.v)));
